@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ course.title }} - EduWell{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Course Content -->
+        <div class="col-lg-8">
+            <!-- Course Header -->
+            <div class="mb-4">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{% url 'course_catalog' %}">Courses</a></li>
+                        <li class="breadcrumb-item active">{{ course.title }}</li>
+                    </ol>
+                </nav>
+                
+                <h1 class="display-4 fw-bold mb-3">{{ course.title }}</h1>
+                
+                <div class="d-flex gap-3 mb-3">
+                    <span class="badge bg-{{ course.difficulty_level == 'beginner' and 'success' or course.difficulty_level == 'intermediate' and 'warning' or 'danger' }} fs-6">
+                        {{ course.get_difficulty_level_display }}
+                    </span>
+                    <span class="text-muted">
+                        <i class="fas fa-clock me-1"></i>{{ course.estimated_duration }} hours
+                    </span>
+                    <span class="text-muted">
+                        <i class="fas fa-list me-1"></i>{{ course.get_lessons_count }} lessons
+                    </span>
+                    <span class="text-muted">
+                        <i class="fas fa-users me-1"></i>{{ course.get_enrolled_count }} students
+                    </span>
+                </div>
+                
+                <p class="lead">{{ course.description }}</p>
+            </div>
+
+            <!-- Course Thumbnail -->
+            {% if course.thumbnail %}
+                <div class="mb-4">
+                    <img src="{{ course.thumbnail }}" class="img-fluid rounded shadow" alt="{{ course.title }}">
+                </div>
+            {% endif %}
+
+            <!-- Instructor Info -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-chalkboard-teacher me-2"></i>Instructor
+                    </h5>
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <i class="fas fa-user-circle fa-3x text-muted"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">{{ course.instructor.get_full_name|default:course.instructor.username }}</h6>
+                            <p class="text-muted mb-0">{{ course.instructor.email }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Course Content -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>Course Content
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if lessons %}
+                        <div class="list-group list-group-flush">
+                            {% for lesson in lessons %}
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">{{ lesson.order }}. {{ lesson.title }}</h6>
+                                        {% if is_enrolled %}
+                                            <small class="text-muted">{{ lesson.content|truncatewords:15 }}</small>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        {% if is_enrolled %}
+                                            <a href="{{ lesson.get_absolute_url }}" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-play me-1"></i>Start
+                                            </a>
+                                        {% else %}
+                                            <i class="fas fa-lock text-muted"></i>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No lessons available yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm sticky-top" style="top: 1rem;">
+                <div class="card-body">
+                    {% if is_enrolled %}
+                        <div class="text-center mb-3">
+                            <i class="fas fa-check-circle fa-3x text-success mb-2"></i>
+                            <h5 class="text-success">You're Enrolled!</h5>
+                        </div>
+                        
+                        {% if enrollment.completed %}
+                            <div class="alert alert-success">
+                                <i class="fas fa-trophy me-2"></i>
+                                <strong>Congratulations!</strong> You've completed this course.
+                            </div>
+                        {% else %}
+                            <div class="mb-3">
+                                <label class="form-label">Progress</label>
+                                <div class="progress">
+                                    <div class="progress-bar" role="progressbar" 
+                                         style="width: {{ enrollment.get_progress_percentage }}%" 
+                                         aria-valuenow="{{ enrollment.get_progress_percentage }}" 
+                                         aria-valuemin="0" aria-valuemax="100">
+                                        {{ enrollment.get_progress_percentage }}%
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="d-grid gap-2">
+                            {% if lessons %}
+                                <a href="{{ lessons.first.get_absolute_url }}" class="btn btn-primary">
+                                    <i class="fas fa-play me-2"></i>Continue Learning
+                                </a>
+                            {% endif %}
+                            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-tachometer-alt me-2"></i>Go to Dashboard
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="text-center mb-3">
+                            <h5>Ready to start learning?</h5>
+                            <p class="text-muted">Enroll now to access all course content and track your progress.</p>
+                        </div>
+                        
+                        {% if user.is_authenticated %}
+                            <div class="d-grid">
+                                <a href="{% url 'enroll_course' slug=course.slug %}" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-user-plus me-2"></i>Enroll Now
+                                </a>
+                            </div>
+                        {% else %}
+                            <div class="d-grid gap-2">
+                                <a href="{% url 'login' %}" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-sign-in-alt me-2"></i>Login to Enroll
+                                </a>
+                                <a href="{% url 'register' %}" class="btn btn-outline-primary">
+                                    <i class="fas fa-user-plus me-2"></i>Create Account
+                                </a>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

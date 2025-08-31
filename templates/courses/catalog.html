@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Course Catalog - EduWell{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-4 fw-bold">Course Catalog</h1>
+            <p class="lead text-muted">Discover our extensive collection of courses</p>
+        </div>
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <form method="GET" class="d-flex gap-3 align-items-end">
+                <div class="flex-grow-1">
+                    <label for="search" class="form-label">Search Courses</label>
+                    <input type="text" class="form-control" id="search" name="search" 
+                           value="{{ search_query }}" placeholder="Search by title, description, or instructor...">
+                </div>
+                <div style="min-width: 200px;">
+                    <label for="difficulty" class="form-label">Difficulty Level</label>
+                    <select class="form-select" id="difficulty" name="difficulty">
+                        <option value="">All Levels</option>
+                        {% for value, label in difficulty_choices %}
+                            <option value="{{ value }}" {% if difficulty == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search me-1"></i>Search
+                </button>
+                {% if search_query or difficulty %}
+                    <a href="{{ url_for('course_catalog') }}" class="btn btn-outline-secondary">Clear</a>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <!-- Results Info -->
+    {% if search_query or difficulty %}
+        <div class="row mb-3">
+            <div class="col-12">
+                <p class="text-muted">
+                    Showing {{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }} 
+                    {% if search_query %}for "{{ search_query }}"{% endif %}
+                    {% if difficulty %}in {{ difficulty|title }} level{% endif %}
+                </p>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Courses Grid -->
+    <div class="row">
+        {% if page_obj %}
+            {% for course in page_obj %}
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="card h-100 shadow-sm border-0">
+                        {% if course.thumbnail %}
+                            <img src="{{ course.thumbnail }}" class="card-img-top" alt="{{ course.title }}" style="height: 200px; object-fit: cover;">
+                        {% else %}
+                            <div class="card-img-top bg-primary d-flex align-items-center justify-content-center" style="height: 200px;">
+                                <i class="fas fa-book-open fa-3x text-white"></i>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="card-body d-flex flex-column">
+                            <div class="mb-2">
+                                <span class="badge bg-{{ course.difficulty_level == 'beginner' and 'success' or course.difficulty_level == 'intermediate' and 'warning' or 'danger' }}">
+                                    {{ course.get_difficulty_level_display }}
+                                </span>
+                                <small class="text-muted ms-2">
+                                    <i class="fas fa-clock me-1"></i>{{ course.estimated_duration }}h
+                                </small>
+                            </div>
+                            
+                            <h5 class="card-title">{{ course.title }}</h5>
+                            <p class="card-text text-muted flex-grow-1">{{ course.description|truncatewords:20 }}</p>
+                            
+                            <div class="mt-auto">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <small class="text-muted">
+                                        <i class="fas fa-user me-1"></i>{{ course.instructor.get_full_name|default:course.instructor.username }}
+                                    </small>
+                                    <small class="text-muted">
+                                        <i class="fas fa-users me-1"></i>{{ course.get_enrolled_count }}
+                                    </small>
+                                </div>
+                                <a href="{{ course.get_absolute_url }}" class="btn btn-primary w-100">
+                                    View Course
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12">
+                <div class="text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h3>No courses found</h3>
+                    <p class="text-muted">Try adjusting your search criteria or browse all courses.</p>
+                    <a href="{% url 'course_catalog' %}" class="btn btn-primary">View All Courses</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        <div class="row mt-4">
+            <div class="col-12">
+                <nav aria-label="Course pagination">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if difficulty %}&difficulty={{ difficulty }}{% endif %}">First</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if difficulty %}&difficulty={{ difficulty }}{% endif %}">Previous</a>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">
+                                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                            </span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if difficulty %}&difficulty={{ difficulty }}{% endif %}">Next</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if difficulty %}&difficulty={{ difficulty }}{% endif %}">Last</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

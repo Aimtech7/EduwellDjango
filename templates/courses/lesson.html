@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ lesson.title }} - {{ course.title }} - EduWell{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Lesson Content -->
+        <div class="col-lg-8">
+            <!-- Breadcrumb and Navigation -->
+            <div class="mb-4">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{% url 'course_catalog' %}">Courses</a></li>
+                        <li class="breadcrumb-item"><a href="{{ course.get_absolute_url }}">{{ course.title }}</a></li>
+                        <li class="breadcrumb-item active">{{ lesson.title }}</li>
+                    </ol>
+                </nav>
+                
+                <div class="d-flex justify-content-between align-items-center">
+                    <h1 class="h3 fw-bold mb-0">{{ lesson.title }}</h1>
+                    <div class="d-flex gap-2">
+                        {% if previous_lesson %}
+                            <a href="{{ previous_lesson.get_absolute_url }}" class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-chevron-left me-1"></i>Previous
+                            </a>
+                        {% endif %}
+                        {% if next_lesson %}
+                            <a href="{{ next_lesson.get_absolute_url }}" class="btn btn-outline-secondary btn-sm">
+                                Next<i class="fas fa-chevron-right ms-1"></i>
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Video Section -->
+            {% if lesson.video_url %}
+                <div class="mb-4">
+                    <div class="ratio ratio-16x9">
+                        <iframe src="{{ lesson.video_url }}" 
+                                title="{{ lesson.title }}" 
+                                allowfullscreen></iframe>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Lesson Content -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="content">
+                        {{ lesson.content|linebreaks }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Section -->
+            {% if quiz %}
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-question-circle me-2"></i>{{ quiz.title }}
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">{{ quiz.description }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                <i class="fas fa-list me-1"></i>{{ quiz.get_questions_count }} questions
+                                <span class="ms-3">
+                                    <i class="fas fa-percentage me-1"></i>{{ quiz.pass_score }}% to pass
+                                </span>
+                            </small>
+                            <a href="{% url 'quiz_detail' course_slug=course.slug lesson_id=lesson.id %}" 
+                               class="btn btn-primary">
+                                <i class="fas fa-play me-1"></i>Take Quiz
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Complete Lesson -->
+            {% if not progress.completed %}
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <h5>Mark this lesson as complete</h5>
+                        <p class="text-muted">Click below when you've finished studying this lesson.</p>
+                        <form method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-check me-2"></i>Mark Complete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>Completed!</strong> You finished this lesson on {{ progress.completed_at|date:"M d, Y" }}.
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Course Progress -->
+            <div class="card border-0 shadow-sm mb-4 sticky-top" style="top: 1rem;">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Course Progress
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small>Progress</small>
+                            <small>{{ enrollment.get_progress_percentage }}%</small>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar" role="progressbar" 
+                                 style="width: {{ enrollment.get_progress_percentage }}%" 
+                                 aria-valuenow="{{ enrollment.get_progress_percentage }}" 
+                                 aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <a href="{{ course.get_absolute_url }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Course
+                        </a>
+                        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lesson List -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-list me-2"></i>All Lessons
+                    </h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for course_lesson in course.lessons.all %}
+                            <div class="list-group-item {% if course_lesson.id == lesson.id %}active{% endif %}">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="flex-grow-1">
+                                        <a href="{{ course_lesson.get_absolute_url }}" 
+                                           class="text-decoration-none {% if course_lesson.id == lesson.id %}text-white{% endif %}">
+                                            <small class="d-block">Lesson {{ course_lesson.order }}</small>
+                                            <span class="fw-medium">{{ course_lesson.title }}</span>
+                                        </a>
+                                    </div>
+                                    <div>
+                                        {% if course_lesson.id == lesson.id %}
+                                            <i class="fas fa-play text-white"></i>
+                                        {% else %}
+                                            {% with progress=course_lesson.student_progress.all %}
+                                                {% for p in progress %}
+                                                    {% if p.student == user %}
+                                                        {% if p.completed %}
+                                                            <i class="fas fa-check-circle text-success"></i>
+                                                        {% else %}
+                                                            <i class="fas fa-circle text-muted"></i>
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% empty %}
+                                                    <i class="fas fa-circle text-muted"></i>
+                                                {% endfor %}
+                                            {% endwith %}
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

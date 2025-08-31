@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ quiz.title }} - {{ course.title }} - EduWell{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Header -->
+            <div class="mb-4">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{% url 'course_catalog' %}">Courses</a></li>
+                        <li class="breadcrumb-item"><a href="{{ course.get_absolute_url }}">{{ course.title }}</a></li>
+                        <li class="breadcrumb-item"><a href="{{ lesson.get_absolute_url }}">{{ lesson.title }}</a></li>
+                        <li class="breadcrumb-item active">{{ quiz.title }}</li>
+                    </ol>
+                </nav>
+                
+                <h1 class="h3 fw-bold">{{ quiz.title }}</h1>
+                {% if quiz.description %}
+                    <p class="lead">{{ quiz.description }}</p>
+                {% endif %}
+                
+                <div class="d-flex gap-3 text-muted">
+                    <span><i class="fas fa-list me-1"></i>{{ questions.count }} questions</span>
+                    <span><i class="fas fa-percentage me-1"></i>{{ quiz.pass_score }}% to pass</span>
+                </div>
+            </div>
+
+            <!-- Previous Attempts -->
+            {% if previous_attempts %}
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-history me-2"></i>Previous Attempts
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Score</th>
+                                        <th>Result</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for attempt in previous_attempts %}
+                                        <tr>
+                                            <td>{{ attempt.attempted_at|date:"M d, Y H:i" }}</td>
+                                            <td>{{ attempt.score }}%</td>
+                                            <td>
+                                                {% if attempt.passed %}
+                                                    <span class="badge bg-success">Passed</span>
+                                                {% else %}
+                                                    <span class="badge bg-danger">Failed</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Quiz Form -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-question-circle me-2"></i>Quiz Questions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        {% for question in questions %}
+                            <div class="mb-4 p-3 border rounded">
+                                <h6 class="fw-bold mb-3">
+                                    Question {{ forloop.counter }}: {{ question.text }}
+                                </h6>
+                                
+                                {% with field_name="question_"|add:question.id|stringformat:"s" %}
+                                    {% for field in form %}
+                                        {% if field.name == field_name %}
+                                            <div class="form-group">
+                                                {% for choice in field %}
+                                                    <div class="form-check mb-2">
+                                                        {{ choice.tag }}
+                                                        <label class="form-check-label" for="{{ choice.id_for_label }}">
+                                                            {{ choice.choice_label }}
+                                                        </label>
+                                                    </div>
+                                                {% endfor %}
+                                                {% if field.errors %}
+                                                    <div class="text-danger">
+                                                        {% for error in field.errors %}
+                                                            <small>{{ error }}</small>
+                                                        {% endfor %}
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                {% endwith %}
+                            </div>
+                        {% endfor %}
+                        
+                        {% if questions %}
+                            <div class="d-flex justify-content-between">
+                                <a href="{{ lesson.get_absolute_url }}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-arrow-left me-1"></i>Back to Lesson
+                                </a>
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-check me-2"></i>Submit Quiz
+                                </button>
+                            </div>
+                        {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-question-circle fa-3x text-muted mb-3"></i>
+                                <h5>No questions available</h5>
+                                <p class="text-muted">This quiz doesn't have any questions yet.</p>
+                                <a href="{{ lesson.get_absolute_url }}" class="btn btn-primary">
+                                    Back to Lesson
+                                </a>
+                            </div>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
